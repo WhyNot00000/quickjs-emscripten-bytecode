@@ -26,13 +26,12 @@ jobs:
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: 3.1.74
-          actions-cache-folder: emsdk-cache
 
       - name: Verify emcc
         run: emcc --version
 
       - name: Install dependencies
-        run: yarn install --immutable
+        run: yarn install
         env:
           YARN_ENABLE_HARDENED_MODE: 'false'
 

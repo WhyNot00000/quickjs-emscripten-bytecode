@@ -27,7 +27,7 @@ jobs:
       - name: Setup Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
-          version: 3.1.74
+          version: 5.0.1
 
       - name: Verify emcc
         run: emcc --version
@@ -47,8 +47,8 @@ jobs:
       - name: Build target variant (WASM + JS glue)
         working-directory: packages/variant-quickjs-wasmfile-release-sync
         run: |
-          # 用系统 emcc，不走 docker。EMSDK_VERSION 设空以跳过 emcc.sh 里的版本检查
-          export EMSDK_VERSION=""
+          # EMSDK_VERSION 与 Makefile 一致（5.0.1），emcc.sh 版本检查可通过
+          export EMSDK_VERSION="5.0.1"
           yarn build:c
           yarn build:ts
 
@@ -64,9 +64,5 @@ jobs:
         with:
           name: quickjs-wasm-bytecode
           path: |
-            packages/variant-quickjs-wasmfile-release-sync/dist/emscripten-module.wasm
-            packages/variant-quickjs-wasmfile-release-sync/dist/emscripten-module.mjs
-            packages/variant-quickjs-wasmfile-release-sync/dist/ffi.js
-            packages/variant-quickjs-wasmfile-release-sync/dist/ffi.mjs
-            packages/variant-quickjs-wasmfile-release-sync/dist/ffi.d.ts
+            packages/variant-quickjs-wasmfile-release-sync/dist/
           retention-days: 30

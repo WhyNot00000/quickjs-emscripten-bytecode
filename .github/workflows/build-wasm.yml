@@ -40,6 +40,10 @@ jobs:
       - name: Generate codegen artifacts
         run: yarn build:codegen
 
+      - name: Build ffi-types (dependency for TS declarations)
+        working-directory: packages/quickjs-ffi-types
+        run: yarn build:ts
+
       - name: Build target variant (WASM + JS glue)
         working-directory: packages/variant-quickjs-wasmfile-release-sync
         run: |

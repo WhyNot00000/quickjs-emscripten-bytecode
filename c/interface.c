@@ -1400,3 +1400,27 @@ JSValue *QTS_bjson_decode(JSContext *ctx, JSValueConst *data) {
   JSValue value = JS_ReadObject(ctx, buffer, length, 0);
   return jsvalue_to_heap(value);
 }
+
+/**
+ * QTS_EvalByteCode - Execute pre-compiled QuickJS bytecode.
+ *
+ * @param ctx  QuickJS context
+ * @param data ArrayBuffer JSValue containing raw bytecode bytes
+ *             (produced by qjsc or JS_WriteObject with JS_WRITE_OBJ_BYTECODE)
+ * @return     JSValue* result of execution, or exception on error.
+ *             Caller must free via QTS_FreeValuePointer.
+ */
+JSValue *QTS_EvalByteCode(JSContext *ctx, JSValueConst *data) {
+  size_t length;
+  uint8_t *buffer = JS_GetArrayBuffer(ctx, &length, *data);
+  if (!buffer)
+    return jsvalue_to_heap(JS_EXCEPTION);
+
+  JSValue fn = JS_ReadObject(ctx, buffer, length, JS_READ_OBJ_BYTECODE);
+  if (JS_IsException(fn))
+    return jsvalue_to_heap(fn);
+
+  /* JS_EvalFunction consumes fn - do not free fn separately */
+  JSValue result = JS_EvalFunction(ctx, fn);
+  return jsvalue_to_heap(result);
+}

@@ -1,0 +1,67 @@
+name: Build WASM (with bytecode patch)
+
+on:
+  push:
+    branches: [main, master, bytecode-patch]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Enable Corepack (Yarn 4)
+        run: corepack enable
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+          actions-cache-folder: emsdk-cache
+
+      - name: Verify emcc
+        run: emcc --version
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_HARDENED_MODE: 'false'
+
+      - name: Generate codegen artifacts
+        run: yarn build:codegen
+
+      - name: Build target variant (WASM + JS glue)
+        working-directory: packages/variant-quickjs-wasmfile-release-sync
+        run: |
+          # 用系统 emcc，不走 docker。EMSDK_VERSION 设空以跳过 emcc.sh 里的版本检查
+          export EMSDK_VERSION=""
+          yarn build:c
+          yarn build:ts
+
+      - name: Inspect built artifacts
+        working-directory: packages/variant-quickjs-wasmfile-release-sync/dist
+        run: |
+          ls -lh
+          echo "--- ffi.js QTS_EvalByteCode check ---"
+          grep -o 'QTS_EvalByteCode' ffi.js || echo "NOT FOUND"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickjs-wasm-bytecode
+          path: |
+            packages/variant-quickjs-wasmfile-release-sync/dist/emscripten-module.wasm
+            packages/variant-quickjs-wasmfile-release-sync/dist/emscripten-module.mjs
+            packages/variant-quickjs-wasmfile-release-sync/dist/ffi.js
+            packages/variant-quickjs-wasmfile-release-sync/dist/ffi.mjs
+            packages/variant-quickjs-wasmfile-release-sync/dist/ffi.d.ts
+          retention-days: 30
